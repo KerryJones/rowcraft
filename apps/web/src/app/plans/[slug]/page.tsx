@@ -8,6 +8,7 @@ import { formatDifficulty } from '@/lib/utils/format';
 import { PlanWeeksAccordion } from './plan-weeks';
 import { Calendar, Dumbbell, Pencil } from 'lucide-react';
 import { JsonLd } from '@/components/json-ld';
+import { AppCta } from '@/components/app-cta';
 import { SITE_URL, ROWCRAFT_ORGANIZATION } from '@/lib/seo';
 
 interface PageProps {
@@ -175,6 +176,8 @@ export default async function PlanDetailPage({ params }: PageProps) {
         {`It contains ${plan.weeks.reduce((sum, w) => sum + w.sessions.length, 0)} total workouts `}
         {'designed for Concept2 ergometers with structured progression.'}
       </p>
+
+      <AppCta title="Run this plan on your PM5" />
 
       {/* Weeks */}
       <PlanWeeksAccordion weeks={plan.weeks} workoutTitles={workoutTitles} />

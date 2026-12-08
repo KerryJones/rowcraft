@@ -5,6 +5,7 @@ import remarkGfm from 'remark-gfm';
 import { getAllSlugs, getPostBySlug } from '@/lib/blog';
 import { PostHeader } from '@/components/blog/post-header';
 import { JsonLd } from '@/components/json-ld';
+import { AppCta } from '@/components/app-cta';
 import { SITE_URL, ROWCRAFT_ORGANIZATION } from '@/lib/seo';
 
 interface Props {
@@ -56,7 +57,7 @@ export default async function BlogPostPage({ params }: Props) {
       <article className="mx-auto max-w-3xl px-4 py-12 sm:px-6">
         <PostHeader post={post} />
         <div className="prose prose-sm prose-invert prose-gray max-w-none leading-relaxed text-gray-300 prose-headings:text-white prose-a:text-blue-400 prose-strong:text-white">
-          <MDXRemote source={post.content} options={{ mdxOptions: { remarkPlugins: [remarkGfm] } }} />
+          <MDXRemote source={post.content} components={{ AppCta }} options={{ mdxOptions: { remarkPlugins: [remarkGfm] } }} />
         </div>
       </article>
     </>
