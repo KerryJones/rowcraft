@@ -162,6 +162,7 @@ export interface TrainingPlan {
 	tags: string[];
 	weeks: PlanWeek[];
 	is_active: boolean;
+	is_public: boolean;
 	created_at: string;
 	updated_at: string;
 }
