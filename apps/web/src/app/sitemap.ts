@@ -28,6 +28,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     .from('training_plans')
     .select('slug, updated_at')
     .eq('is_active', true)
+    .is('author_id', null)
     .order('updated_at', { ascending: false });
 
   if (plansRes.error) console.error('Sitemap: plans query failed:', plansRes.error.message);

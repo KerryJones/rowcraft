@@ -53,11 +53,11 @@ insert into public.workouts (id, title, description, workout_type, segments, tag
 
 insert into public.workouts (id, title, description, workout_type, segments, tags, is_public) values (
   'f1000000-0000-0000-0002-000000000001',
-  '2K Prep Wk2 Tempo 3K',
-  'Week 2: 3K at tempo/threshold pace.',
+  '2K Prep Wk2 Threshold 3K',
+  'Week 2: 3K continuous at threshold (95%).',
   'variable_intervals',
   '[{"duration_type":"time","duration_value":300,"target_intensity":60,"target_watts":null,"target_stroke_rate":20,"target_hr_zone":1},{"duration_type":"distance","duration_value":3000,"target_intensity":95,"target_watts":null,"target_stroke_rate":26,"target_hr_zone":4},{"duration_type":"time","duration_value":300,"target_intensity":60,"target_watts":null,"target_stroke_rate":20,"target_hr_zone":1}]'::jsonb,
-  '{2k-race-prep,tempo,threshold,week-2}',
+  '{2k-race-prep,threshold,week-2}',
   true
 );
 

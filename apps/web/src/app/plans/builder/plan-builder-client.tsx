@@ -41,6 +41,7 @@ export default function PlanBuilderPage() {
   const [description, setDescription] = useState('');
   const [difficulty, setDifficulty] = useState<Difficulty>('beginner');
   const [tags, setTags] = useState<string[]>([]);
+  const [isPublic, setIsPublic] = useState(true);
   const [weeks, setWeeks] = useState<PlanWeek[]>([makeEmptyWeek(1)]);
   const [originalSlug, setOriginalSlug] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -90,6 +91,7 @@ export default function PlanBuilderPage() {
         setDescription(plan.description);
         setDifficulty(plan.difficulty);
         setTags(plan.tags);
+        setIsPublic(plan.is_public);
         setWeeks(plan.weeks);
         setOriginalSlug(plan.slug);
       }
@@ -187,6 +189,7 @@ export default function PlanBuilderPage() {
         tags,
         weeks,
         is_active: true,
+        is_public: isPublic,
         author_id: userId,
       };
 
@@ -282,6 +285,16 @@ export default function PlanBuilderPage() {
             />
           </div>
         </div>
+
+        <label className="flex cursor-pointer items-center gap-2">
+          <input
+            type="checkbox"
+            checked={isPublic}
+            onChange={(e) => setIsPublic(e.target.checked)}
+            className="h-4 w-4 rounded border-gray-600 bg-gray-800 text-blue-600 focus:ring-blue-500"
+          />
+          <span className="text-sm text-gray-400">Public plan</span>
+        </label>
       </div>
 
       {/* Preview panel */}
