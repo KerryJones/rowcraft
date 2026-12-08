@@ -1,8 +1,8 @@
 id: f1000000-0000-0000-0002-000000000001
-title: "2K Prep Wk2 Tempo 3K"
-description: "Week 2: 3K at tempo/threshold pace."
+title: "2K Prep Wk2 Threshold 3K"
+description: "Week 2: 3K continuous at threshold (95%)."
 difficulty: advanced
-tags: [2k-race-prep, tempo, threshold, week-2]
+tags: [2k-race-prep, threshold, week-2]
 segments:
   - duration: "5:00"
     intensity: 60%
