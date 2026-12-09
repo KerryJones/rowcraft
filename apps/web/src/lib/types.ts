@@ -16,7 +16,10 @@ export interface WorkoutSegment {
 	target_watts: number | null;
 	/** Strokes per minute target (10–50). */
 	target_stroke_rate: number | null;
-	/** HR zone (1–5) derived from target_intensity at build/save time. Read-only. */
+	/** Power zone (1–6, see utils/power-zones.ts) derived from target_intensity at build/save time. Read-only. */
+	target_power_zone: number | null;
+	/** Legacy: zone derived from target_intensity with the heart-rate boundaries.
+	 *  Still written for app builds that predate power zones; never read for display. */
 	target_hr_zone: number | null;
 	/** True when this segment is an explicit rest interval. Free-row segments with no
 	 *  targets are NOT rest — only segments originating from an interval rest: block. */

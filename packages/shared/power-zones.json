@@ -1,0 +1,5 @@
+{
+  "$comment": "Single source of truth for power zones: workout targets as % of FTP, Coggan-style levels. lower_bounds[i] is the lowest % FTP of zone i+2; anything with an intensity below lower_bounds[0] is zone 1. Segments with no target_intensity have no power zone. Consumed directly by scripts/build-seeds.ts and supabase migration 024; apps/web/src/lib/utils/power-zones.ts and apps/mobile/lib/utils/power_zones.dart mirror these values and are held in sync by apps/web/src/lib/utils/__tests__/power-zone-boundaries.test.ts and apps/mobile/test/utils/power_zones_boundaries_test.dart. Heart-rate zones are separate: see hr-zones.json.",
+  "lower_bounds": [56, 76, 91, 106, 121],
+  "names": ["Recovery", "Endurance", "Tempo", "Threshold", "VO2max", "Anaerobic"]
+}

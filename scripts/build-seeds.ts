@@ -66,6 +66,8 @@ interface DbSegment {
   target_intensity: number | null;
   target_watts: number | null;
   target_stroke_rate: number | null;
+  target_power_zone: number | null;
+  /** Legacy, for app builds that predate power zones. */
   target_hr_zone: number | null;
   is_rest?: boolean;
   messages?: DbMessage[] | null;
@@ -109,9 +111,9 @@ const HR_ZONE_BOUNDARIES: number[] = JSON.parse(
 ).boundaries;
 
 /**
- * Derive HR zone (1-5) from intensity % of FTP.
- * Boundaries come from packages/shared/hr-zones.json (55/75/85/92/97).
- * Returns null for intensities below the first boundary (no zone / rest).
+ * Legacy: HR zone (1-5) from intensity % of FTP using the heart-rate
+ * boundaries. Only written to `target_hr_zone` so app builds that predate
+ * power zones keep their colours; new code reads `target_power_zone`.
  */
 function intensityToHrZone(intensityPct: number): number | null {
   if (intensityPct < HR_ZONE_BOUNDARIES[0]) return null; // below zone
@@ -119,6 +121,21 @@ function intensityToHrZone(intensityPct: number): number | null {
     if (intensityPct < HR_ZONE_BOUNDARIES[zone]) return zone;
   }
   return HR_ZONE_BOUNDARIES.length;
+}
+
+// ── Power Zone Derivation ────────────────────────────────────────────────────
+
+/** Power zone lower bounds (% FTP) from the shared single source of truth. */
+const POWER_ZONE_LOWER_BOUNDS: number[] = JSON.parse(
+  readFileSync(join(ROOT, 'packages/shared/power-zones.json'), 'utf-8'),
+).lower_bounds;
+
+/**
+ * Derive power zone (1-6) from intensity % of FTP.
+ * Lower bounds come from packages/shared/power-zones.json (56/76/91/106/121).
+ */
+function intensityToPowerZone(intensityPct: number): number {
+  return 1 + POWER_ZONE_LOWER_BOUNDS.filter((bound) => intensityPct >= bound).length;
 }
 
 // ── Parsers ─────────────────────────────────────────────────────────────────
@@ -189,6 +206,7 @@ function buildDbSegment(fields: YamlTargetFields): DbSegment {
     target_intensity: targetIntensity,
     target_watts: targetWatts,
     target_stroke_rate: fields.stroke_rate != null ? parseStrokeRate(fields.stroke_rate) : null,
+    target_power_zone: targetIntensity != null ? intensityToPowerZone(targetIntensity) : null,
     target_hr_zone: targetIntensity != null ? intensityToHrZone(targetIntensity) : null,
   };
   if (fields.messages && fields.messages.length > 0) {
@@ -254,7 +272,7 @@ function inferWorkoutType(segments: DbSegment[]): string {
     s.target_intensity === activeSegs[0].target_intensity &&
     s.target_watts === activeSegs[0].target_watts &&
     s.target_stroke_rate === activeSegs[0].target_stroke_rate &&
-    s.target_hr_zone === activeSegs[0].target_hr_zone
+    s.target_power_zone === activeSegs[0].target_power_zone
   );
 
   // Pure intervals: all active segments identical, no leading/trailing non-identical active segs
