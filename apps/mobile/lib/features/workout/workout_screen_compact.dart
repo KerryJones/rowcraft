@@ -908,10 +908,8 @@ class _HrTile extends StatelessWidget {
     }
 
     if (isTablet(context)) {
-      final segment = session.engineState.currentSegment;
-      final targetZone = segment?.targetHrZone;
       final restHr = session.restingHeartRate;
-      final zone = targetZone ?? estimateHrZone(hr, maxHr, restingHr: restHr);
+      final zone = estimateHrZone(hr, maxHr, restingHr: restHr);
       final info = zoneDisplayInfo(zone, session.zoneSystem);
       return _StatTile(
         label: 'HR',
@@ -923,7 +921,6 @@ class _HrTile extends StatelessWidget {
         trailing: HrZoneBadge(
           zone: zone,
           color: info.color,
-          estimated: targetZone == null,
           zoneSystem: session.zoneSystem,
         ),
         onTap: onTap,

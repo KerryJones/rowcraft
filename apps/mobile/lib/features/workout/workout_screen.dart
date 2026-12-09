@@ -731,10 +731,8 @@ class _CurrentSegment extends StatelessWidget {
                     final hr = data.heartRate!;
                     final maxHr = session.maxHeartRate ?? 190;
                     final restHr = session.restingHeartRate;
-                    final zone = segment.targetHrZone ??
-                        estimateHrZone(hr, maxHr, restingHr: restHr);
+                    final zone = estimateHrZone(hr, maxHr, restingHr: restHr);
                     final info = zoneDisplayInfo(zone, session.zoneSystem);
-                    final isEstimated = segment.targetHrZone == null;
                     return Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
@@ -753,7 +751,6 @@ class _CurrentSegment extends StatelessWidget {
                         HrZoneBadge(
                           zone: zone,
                           color: info.color,
-                          estimated: isEstimated,
                           zoneSystem: session.zoneSystem,
                         ),
                       ],
