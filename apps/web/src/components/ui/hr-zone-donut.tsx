@@ -1,4 +1,4 @@
-import { HR_ZONE_COLORS, SEGMENT_REST_COLOR } from '@/lib/utils/segment-color';
+import { HR_ZONE_COLORS, HR_ZONE_NONE_COLOR } from '@/lib/utils/hr-zones';
 
 interface HrZoneDonutProps {
 	/** `{zone: seconds}` for zones 1-5. Empty/missing zones contribute nothing. */
@@ -79,7 +79,7 @@ export function HrZoneDonut({
 						cy={cy}
 						r={radius}
 						fill="none"
-						stroke={HR_ZONE_COLORS[zone] ?? SEGMENT_REST_COLOR}
+						stroke={HR_ZONE_COLORS[zone] ?? HR_ZONE_NONE_COLOR}
 						strokeWidth={strokeWidth}
 						pathLength={100}
 						strokeDasharray={`${pct} ${100 - pct}`}

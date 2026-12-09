@@ -2,15 +2,8 @@ import type { WorkoutSegment } from '@/lib/types';
 import { isRestSegment } from '@/lib/types';
 import { formatSegmentDuration, formatPace } from '@/lib/utils/format';
 import { resolveIntensityToPace, getEffectiveFtp, formatWatts, intensityToWatts, wattsToPaceTenths } from '@/lib/utils/ftp';
+import { getPowerZone } from '@/lib/utils/power-zones';
 import { getSegmentDisplayColor } from '@/lib/utils/segment-color';
-
-const HR_ZONE_BADGE: Record<number, string> = {
-  1: 'bg-green-500/20 text-green-400',
-  2: 'bg-blue-500/20 text-blue-400',
-  3: 'bg-yellow-500/20 text-yellow-400',
-  4: 'bg-orange-500/20 text-orange-400',
-  5: 'bg-red-500/20 text-red-400',
-};
 
 interface SegmentCardProps {
   segment: WorkoutSegment;
@@ -22,7 +15,8 @@ export function SegmentCard({ segment, index, ftpWatts }: SegmentCardProps) {
   const ftp = getEffectiveFtp(ftpWatts ?? null);
   const durationLabel = formatSegmentDuration(segment);
   const isRest = isRestSegment(segment);
-  const zoneLabel = isRest ? 'REST' : segment.target_hr_zone != null ? `Z${segment.target_hr_zone}` : null;
+  const powerZone = getPowerZone(segment.target_power_zone);
+  const zoneLabel = isRest ? 'REST' : powerZone?.shortLabel ?? null;
   const dotColor = getSegmentDisplayColor(segment);
 
   const primaryLabel = `#${index + 1}${zoneLabel ? ` ${zoneLabel}` : ''} · ${durationLabel}`;
@@ -38,7 +32,7 @@ export function SegmentCard({ segment, index, ftpWatts }: SegmentCardProps) {
         <span className="text-sm font-medium text-white">{primaryLabel}</span>
       </div>
 
-      {/* Secondary line: intensity, SPM, HR zone badge */}
+      {/* Secondary line: intensity, SPM, power zone badge */}
       {(segment.target_intensity != null || segment.target_watts != null || segment.target_stroke_rate != null) && (
         <div className="ml-[18px] mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-gray-400">
           {segment.target_watts != null && segment.target_intensity == null && (() => {
@@ -65,9 +59,12 @@ export function SegmentCard({ segment, index, ftpWatts }: SegmentCardProps) {
               {segment.target_stroke_rate} spm
             </span>
           )}
-          {segment.target_hr_zone != null && (
-            <span className={`rounded-full px-2 py-0.5 text-[10px] font-medium ${HR_ZONE_BADGE[segment.target_hr_zone] ?? 'bg-gray-700 text-gray-300'}`}>
-              Z{segment.target_hr_zone}
+          {powerZone && (
+            <span
+              className="rounded-full px-2 py-0.5 text-[10px] font-medium"
+              style={{ backgroundColor: `${powerZone.color}33`, color: powerZone.color }}
+            >
+              {powerZone.shortLabel} {powerZone.label}
             </span>
           )}
         </div>

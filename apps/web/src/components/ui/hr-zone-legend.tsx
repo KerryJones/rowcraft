@@ -2,7 +2,7 @@
 
 import type { ZoneSystem } from '@/lib/types';
 import { HR_ZONES } from '@/lib/utils/ftp';
-import { HR_ZONE_COLORS } from '@/lib/utils/segment-color';
+import { HR_ZONE_COLORS } from '@/lib/utils/hr-zones';
 import {
 	Accordion,
 	AccordionContent,

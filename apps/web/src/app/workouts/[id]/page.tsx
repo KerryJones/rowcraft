@@ -9,7 +9,8 @@ import { WorkoutGraph } from '@/components/workout-graph';
 import { StatsBar } from '@/components/ui/stats-bar';
 import { SegmentCard } from '@/components/ui/segment-card';
 import { WorkoutDetailActions } from './actions';
-import { expandSegments } from '@/lib/utils/workout';
+import { expandSegments, computeDominantZone } from '@/lib/utils/workout';
+import { getPowerZone, formatPowerZoneRange } from '@/lib/utils/power-zones';
 import { JsonLd } from '@/components/json-ld';
 import { SITE_URL, ROWCRAFT_ORGANIZATION } from '@/lib/seo';
 
@@ -78,7 +79,7 @@ export default async function WorkoutDetailPage({ params }: PageProps) {
   for (let i = 0; i < expanded.length; i++) {
     const seg = expanded[i];
     if (seg.messages) {
-      const zoneLabel = isRestSegment(seg) ? 'REST' : seg.target_hr_zone != null ? `Z${seg.target_hr_zone}` : 'Active';
+      const zoneLabel = isRestSegment(seg) ? 'REST' : getPowerZone(seg.target_power_zone)?.shortLabel ?? 'Active';
       const label = `#${i + 1} ${zoneLabel}`;
       for (const msg of seg.messages) {
         coachingCues.push({ segmentLabel: label, text: msg.text });
@@ -93,17 +94,10 @@ export default async function WorkoutDetailPage({ params }: PageProps) {
   }, 0);
   const totalMinutes = Math.round(totalSeconds / 60);
 
-  const zoneCounts = new Map<number, number>();
-  for (const s of expanded) {
-    if (!isRestSegment(s) && s.target_hr_zone != null) {
-      zoneCounts.set(s.target_hr_zone, (zoneCounts.get(s.target_hr_zone) ?? 0) + 1);
-    }
-  }
-  let dominantZone: number | null = null;
-  let maxCount = 0;
-  for (const [zone, count] of zoneCounts) {
-    if (count > maxCount) { dominantZone = zone; maxCount = count; }
-  }
+  const dominantZone = getPowerZone(computeDominantZone(expanded));
+  const dominantZoneText = dominantZone
+    ? `${dominantZone.label} (power zone ${dominantZone.zone}, ${formatPowerZoneRange(dominantZone)} of FTP)`
+    : null;
 
   const workSegments = expanded.filter((s) => s.target_intensity != null && !isRestSegment(s));
   const intensities = workSegments.map((s) => s.target_intensity!);
@@ -119,7 +113,7 @@ export default async function WorkoutDetailPage({ params }: PageProps) {
         exerciseType: 'Rowing',
         provider: ROWCRAFT_ORGANIZATION,
         ...(totalMinutes > 0 && { workload: `${expanded.length} segments, approximately ${totalMinutes} minutes` }),
-        ...(dominantZone != null && { intensity: `Heart rate zone ${dominantZone}` }),
+        ...(dominantZoneText != null && { intensity: dominantZoneText }),
       }} />
       {/* Hero graph */}
       <div className="mb-6">
@@ -146,7 +140,7 @@ export default async function WorkoutDetailPage({ params }: PageProps) {
       <p className="mb-4 text-sm text-gray-500">
         {`This ${formatWorkoutType(workout.workout_type).toLowerCase()} rowing workout consists of ${expanded.length} segment${expanded.length !== 1 ? 's' : ''}`}
         {totalMinutes > 0 && ` totaling approximately ${totalMinutes} minute${totalMinutes !== 1 ? 's' : ''}`}
-        {dominantZone != null && `, primarily targeting heart rate zone ${dominantZone}`}
+        {dominantZoneText != null && `, primarily targeting ${dominantZoneText}`}
         {'. '}
         {intensities.length > 0 &&
           `Intensity ranges from ${Math.min(...intensities)}% to ${Math.max(...intensities)}% of FTP. `}

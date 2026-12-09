@@ -2,6 +2,21 @@ import type { WorkoutTimeSample } from '@/lib/types';
 import { HR_ZONES } from './ftp';
 
 /**
+ * Display colors for heart-rate zones 1-5 (time-in-zone donuts, etc.).
+ * Independent of segment colors, which come from power zones (power-zones.ts).
+ */
+export const HR_ZONE_COLORS: Record<number, string> = {
+	1: '#66BB6A', // green
+	2: '#29B6F6', // light blue
+	3: '#FFB300', // amber
+	4: '#FF7043', // deep orange
+	5: '#EF5350', // red
+};
+
+/** Fallback for a zone outside 1-5. */
+export const HR_ZONE_NONE_COLOR = '#6b7280'; // gray-500
+
+/**
  * Classify a BPM reading into zone 0-5.
  * Uses %HRR (Karvonen) when `restingHr` is known, otherwise %HRmax.
  * Zone thresholds are derived from `HR_ZONES` so they can't drift from the

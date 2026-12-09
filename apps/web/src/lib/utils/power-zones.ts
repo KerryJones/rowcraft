@@ -48,3 +48,10 @@ export function getPowerZone(zone: number | null | undefined): PowerZone | null 
 	if (zone == null) return null;
 	return POWER_ZONES[zone - 1] ?? null;
 }
+
+/** Human-readable % FTP range, e.g. "<56%", "91–105%", "121%+". */
+export function formatPowerZoneRange(zone: PowerZone): string {
+	if (zone.maxPct == null) return `${zone.minPct}%+`;
+	if (zone.minPct === 0) return `<${zone.maxPct}%`;
+	return `${zone.minPct}–${zone.maxPct - 1}%`;
+}

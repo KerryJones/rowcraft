@@ -180,6 +180,7 @@ describe('formatSegmentDuration', () => {
 		target_intensity: null,
 		target_watts: null,
 		target_stroke_rate: null,
+		target_power_zone: null,
 		target_hr_zone: null,
 		messages: null,
 		...overrides,

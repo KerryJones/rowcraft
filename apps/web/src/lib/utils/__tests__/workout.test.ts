@@ -9,6 +9,7 @@ import {
 	computeCumulativeMinutes,
 	estimateTotalSeconds,
 	inferWorkoutType,
+	computeDominantZone,
 } from '../workout';
 import type { WorkoutSegment } from '../../types';
 
@@ -19,6 +20,7 @@ function makeSegment(overrides: Partial<WorkoutSegment> = {}): WorkoutSegment {
 		target_intensity: null,
 		target_watts: null,
 		target_stroke_rate: null,
+		target_power_zone: null,
 		target_hr_zone: null,
 		messages: null,
 		...overrides,
@@ -350,5 +352,32 @@ describe('estimateTotalSeconds', () => {
 		const secsHighFtp = estimateTotalSeconds(segments, 250);
 		// Higher FTP = faster pace = less time
 		expect(secsHighFtp).toBeLessThan(secsDefault);
+	});
+});
+
+describe('computeDominantZone', () => {
+	it('returns null when no segment has a power zone', () => {
+		expect(computeDominantZone([makeSegment(), makeSegment({ target_hr_zone: 3 })])).toBeNull();
+	});
+
+	it('reads the power zone, not the legacy heart-rate zone', () => {
+		expect(computeDominantZone([
+			makeSegment({ target_power_zone: 2, target_hr_zone: 1 }),
+		])).toBe(2);
+	});
+
+	it('weights by time, not raw duration_value', () => {
+		// 2000m at ~2:00/500m is ~480s; 20 minutes is 1200s. Raw sums would pick zone 4.
+		expect(computeDominantZone([
+			makeSegment({ duration_type: 'distance', duration_value: 2000, target_power_zone: 4 }),
+			makeSegment({ duration_type: 'time', duration_value: 1200, target_power_zone: 2 }),
+		])).toBe(2);
+	});
+
+	it('skips rest segments', () => {
+		expect(computeDominantZone([
+			makeSegment({ duration_value: 600, target_power_zone: 1, is_rest: true }),
+			makeSegment({ duration_value: 60, target_power_zone: 5 }),
+		])).toBe(5);
 	});
 });

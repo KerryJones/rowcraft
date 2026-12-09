@@ -8,15 +8,8 @@ import { WorkoutGraph } from '@/components/workout-graph';
 import { formatWorkoutType, formatDuration, formatDistance, formatPace } from '@/lib/utils/format';
 import { resolveIntensityToPace, getEffectiveFtp } from '@/lib/utils/ftp';
 import { computeTotalDistance, computeSegmentCount, computeDominantZone, estimateTotalSeconds } from '@/lib/utils/workout';
+import { getPowerZone } from '@/lib/utils/power-zones';
 import { Flame, RefreshCw, ArrowLeft, Layers, GitFork } from 'lucide-react';
-
-const ZONE_COLORS: Record<number, { text: string; bg: string }> = {
-  1: { text: 'text-green-400', bg: 'bg-green-500/20' },
-  2: { text: 'text-sky-400', bg: 'bg-sky-500/20' },
-  3: { text: 'text-amber-400', bg: 'bg-amber-500/20' },
-  4: { text: 'text-orange-400', bg: 'bg-orange-500/20' },
-  5: { text: 'text-red-400', bg: 'bg-red-500/20' },
-};
 
 function getDaysSinceEpoch(): number {
   const now = new Date();
@@ -48,7 +41,7 @@ export function WodClient({ workouts, ftpWatts }: WodClientProps) {
   const totalDistance = computeTotalDistance(workout.segments);
   const estimatedSecs = estimateTotalSeconds(workout.segments, ftp);
   const segmentCount = computeSegmentCount(workout.segments);
-  const dominantZone = computeDominantZone(workout.segments);
+  const dominantZone = getPowerZone(computeDominantZone(workout.segments));
 
   const workSegs = workout.segments.filter((s) => s.target_intensity != null);
   const avgPace = (() => {
@@ -67,8 +60,6 @@ export function WodClient({ workouts, ftpWatts }: WodClientProps) {
   const heroValue = totalDistance !== null
     ? formatDistance(totalDistance)
     : formatDuration(estimatedSecs);
-
-  const zoneStyle = dominantZone ? ZONE_COLORS[dominantZone] : null;
 
   const stats = [
     { label: 'DURATION', value: formatDuration(estimatedSecs) },
@@ -115,9 +106,12 @@ export function WodClient({ workouts, ftpWatts }: WodClientProps) {
             <span className="rounded-full bg-amber-500/20 px-3 py-1 text-sm font-medium text-amber-400">
               {formatWorkoutType(workout.workout_type)}
             </span>
-            {zoneStyle && (
-              <span className={`rounded-full px-2.5 py-1 text-sm font-bold ${zoneStyle.text} ${zoneStyle.bg}`}>
-                Z{dominantZone}
+            {dominantZone && (
+              <span
+                className="rounded-full px-2.5 py-1 text-sm font-bold"
+                style={{ backgroundColor: `${dominantZone.color}33`, color: dominantZone.color }}
+              >
+                {dominantZone.shortLabel} {dominantZone.label}
               </span>
             )}
           </div>

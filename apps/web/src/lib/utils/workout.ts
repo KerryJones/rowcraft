@@ -188,22 +188,28 @@ export function estimateTotalSeconds(segments: WorkoutSegment[], ftpWatts = DEFA
 }
 
 /**
- * Compute the dominant HR zone (duration-weighted).
- * Returns the zone number (1-5) with the most total duration, or null if no zones.
+ * Compute the dominant power zone (1-6, see power-zones.ts), weighted by time.
+ *
+ * duration_value is seconds, metres, or calories depending on duration_type, so
+ * summing it raw would let a 2000m piece outweigh a 20-minute one. Every segment
+ * is converted to estimated seconds first (segmentSeconds: distance via its pace
+ * target at the default FTP, calories at ~15 cal/min) so all types compare in
+ * the same unit. Rest segments are skipped. Returns null if no segment has a zone.
  */
 export function computeDominantZone(segments: WorkoutSegment[]): number | null {
-	const zoneDurations: Record<number, number> = {};
+	const zoneSeconds: Record<number, number> = {};
 
 	for (const seg of segments) {
-		if (seg.target_hr_zone == null) continue;
-		zoneDurations[seg.target_hr_zone] = (zoneDurations[seg.target_hr_zone] ?? 0) + seg.duration_value;
+		if (seg.target_power_zone == null || isRestSegment(seg)) continue;
+		zoneSeconds[seg.target_power_zone] =
+			(zoneSeconds[seg.target_power_zone] ?? 0) + segmentSeconds(seg, DEFAULT_FTP_WATTS);
 	}
 
 	let maxZone: number | null = null;
-	let maxDuration = 0;
-	for (const [zone, duration] of Object.entries(zoneDurations)) {
-		if (duration > maxDuration) {
-			maxDuration = duration;
+	let maxSeconds = 0;
+	for (const [zone, seconds] of Object.entries(zoneSeconds)) {
+		if (seconds > maxSeconds) {
+			maxSeconds = seconds;
 			maxZone = Number(zone);
 		}
 	}
