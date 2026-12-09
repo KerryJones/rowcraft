@@ -63,9 +63,9 @@ Each name maps to one or more YAML-decisions the skill makes. Full citations wit
 | VO2max / race pace | `112%` | 30 | Short hard intervals, 2K simulation |
 | Sprints | `120%`+ | 32+ | Sub-1-minute all-out efforts |
 
-The build-seeds pipeline derives `target_hr_zone` (1–5) from intensity via `intensityToHrZone()` in `scripts/build-seeds.ts`. The app renders zone labels via `HrZoneLegend`, which is **system-aware**: the user's profile `zone_system` toggles between `'standard'` (Z1/Aerobic, Z2/Tempo, Z3/Threshold, Z4/VO2max, Z5/Max) and `'rowing'` (UT2/Base Aerobic, UT1/Aerobic Power, AT/Threshold, TR/VO2max, AN/Anaerobic) — both share identical %HR boundaries.
+The build-seeds pipeline derives `target_power_zone` (1–6) from intensity via `intensityToPowerZone()` in `scripts/build-seeds.ts`, using `packages/shared/power-zones.json`: P1 Recovery <56%, P2 Endurance 56–75%, P3 Tempo 76–90%, P4 Threshold 91–105%, P5 VO2max 106–120%, P6 Anaerobic ≥121%. The canonical intensities above land in P1/P2/P3/P4/P5; a sprint must be ≥121% to show as P6. Heart-rate zones (`hr-zones.json`, Z1–Z5 or UT2/UT1/AT/TR/AN depending on the user's `zone_system`) are a separate scale for live and recorded heart rate only. `target_hr_zone` is a legacy key still written for old app builds.
 
-**Implication for YAML:** never reference Z1–Z5 or UT2/UT1/AT/TR/AN labels in `description` or `notes` fields — they collide across systems and create ambiguity. Use descriptive terms ("threshold," "aerobic base," "VO2max," "recovery") plus the intensity percentage.
+**Implication for YAML:** never reference P1–P6, Z1–Z5 or UT2/UT1/AT/TR/AN labels in `description` or `notes` fields — power and heart-rate zones use different scales and the labels invite confusion. Use descriptive terms ("threshold," "aerobic base," "VO2max," "recovery") plus the intensity percentage.
 
 ## Schema Reference
 

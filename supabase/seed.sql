@@ -2,16 +2,19 @@
 -- Generated workout SQL lives in seeds/gen_*.sql (built from YAML definitions)
 -- To regenerate: make build-seeds (or: cd scripts && npx tsx build-seeds.ts)
 --
--- Zone reference (% of FTP watts). Boundaries come from
--- packages/shared/hr-zones.json — the single source of truth that
--- scripts/build-seeds.ts reads when deriving target_hr_zone from a
+-- Power zone reference (% of FTP watts). Boundaries come from
+-- packages/shared/power-zones.json — the single source of truth that
+-- scripts/build-seeds.ts reads when deriving target_power_zone from a
 -- workout's intensity. Keep this comment in sync with that file.
---   (below 55%)          no zone  | recovery / warmup
---   Z1 Base Aerobic UT2:  55-75%  | 16-20 spm
---   Z2 Aerobic Power UT1: 75-85%  | 18-24 spm
---   Z3 Threshold AT:      85-92%  | 22-28 spm
---   Z4 VO2max TR:         92-97%  | 26-32 spm
---   Z5 Anaerobic AN:     97-100%  | 28-36 spm
+--   P1 Recovery:   below 56%  | e.g. 55% recovery rows
+--   P2 Endurance:  56-75%     | 60% warmups, 70% steady state
+--   P3 Tempo:      76-90%     | 83%
+--   P4 Threshold:  91-105%    | 95%
+--   P5 VO2max:     106-120%   | 112%
+--   P6 Anaerobic:  121%+      | sprints
+-- Heart-rate zones (packages/shared/hr-zones.json) are a separate scale for
+-- live and recorded heart rate. target_hr_zone is a legacy key kept for app
+-- builds that predate power zones.
 
 -- Functions
 \ir seeds/00_functions.sql
