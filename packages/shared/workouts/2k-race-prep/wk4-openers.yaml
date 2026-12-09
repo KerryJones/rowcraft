@@ -1,6 +1,6 @@
 id: f1000000-0000-0000-0004-000000000002
 title: "2K Prep Wk4 Openers"
-description: "Week 4: 4x250m openers at race pace (112%) with 2-minute recovery. Openers prime the system; they don't fatigue it."
+description: "Week 4: 4x250m openers at race pace (125%) with 2-minute recovery. Openers prime the system; they don't fatigue it."
 difficulty: advanced
 tags: [2k-race-prep, race-pace, openers, week-4]
 segments:
@@ -11,7 +11,7 @@ segments:
     reps: 4
     work:
       duration: 250m
-      intensity: 112%
+      intensity: 125%
       stroke_rate: 30
     rest:
       duration: "2:00"

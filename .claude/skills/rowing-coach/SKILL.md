@@ -60,10 +60,13 @@ Each name maps to one or more YAML-decisions the skill makes. Full citations wit
 | Aerobic base (steady) | `70%` | 22 | Long steady-state aerobic work |
 | Tempo (sweet spot) | `83%` | 24 | Sustained sub-threshold efforts |
 | Threshold | `95%` | 26 | Threshold interval work — FTP-building |
-| VO2max / race pace | `112%` | 30 | Short hard intervals, 2K simulation |
-| Sprints | `120%`+ | 32+ | Sub-1-minute all-out efforts |
+| VO2max | `112%` | 30 | Short hard intervals (2–4 min) |
+| 2K race pace | `125%` | 30 | 2K-specific pieces (250–1500m) and openers |
+| Sprints | `130%`+ | 32+ | Sub-1-minute all-out efforts |
 
-The build-seeds pipeline derives `target_power_zone` (1–6) from intensity via `intensityToPowerZone()` in `scripts/build-seeds.ts`, using `packages/shared/power-zones.json`: P1 Recovery <56%, P2 Endurance 56–75%, P3 Tempo 76–90%, P4 Threshold 91–105%, P5 VO2max 106–120%, P6 Anaerobic ≥121%. The canonical intensities above land in P1/P2/P3/P4/P5; a sprint must be ≥121% to show as P6. Heart-rate zones (`hr-zones.json`, Z1–Z5 or UT2/UT1/AT/TR/AN depending on the user's `zone_system`) are a separate scale for live and recorded heart rate only. `target_hr_zone` is a legacy key still written for old app builds.
+**Why 2K race pace is 125%:** FTP is roughly 75–80% of 2K power (Treff et al. 2017, https://pmc.ncbi.nlm.nih.gov/articles/PMC5539230; Blervaque et al. 2022, https://www.frontiersin.org/articles/10.3389/fphys.2022.827932/full; Kurt Jensen's ~76% rule of thumb), so 2K pace is ~125–133% FTP. Use the low end. Never call 112% "race pace" — it is roughly 2K split + 4–7 s/500m.
+
+The build-seeds pipeline derives `target_power_zone` (1–6) from intensity via `intensityToPowerZone()` in `scripts/build-seeds.ts`, using `packages/shared/power-zones.json`: P1 Recovery <56%, P2 Endurance 56–75%, P3 Tempo 76–90%, P4 Threshold 91–105%, P5 VO2max 106–120%, P6 Anaerobic ≥121%. The canonical intensities above land in P2 (60%, 70%), P3, P4, P5 and P6 (125%, sprints); recovery rows at 55% are P1. Heart-rate zones (`hr-zones.json`, Z1–Z5 or UT2/UT1/AT/TR/AN depending on the user's `zone_system`) are a separate scale for live and recorded heart rate only. `target_hr_zone` is a legacy key still written for old app builds.
 
 **Implication for YAML:** never reference P1–P6, Z1–Z5 or UT2/UT1/AT/TR/AN labels in `description` or `notes` fields — power and heart-rate zones use different scales and the labels invite confusion. Use descriptive terms ("threshold," "aerobic base," "VO2max," "recovery") plus the intensity percentage.
 
@@ -183,7 +186,7 @@ weeks:
 |---|---|---|---|---|
 | Threshold (95% intensity) | 8–20 min | 2–3 min | 4:1 to 6:1 | Cap rest at 3:00 (PM5) |
 | VO2max (112% intensity) | 2–4 min | 2–3 min | ~1:1 | Rest ≈ work, capped at 3:00 |
-| Race-pace (112% intensity) | 500–1500m | 2:30–3:00 | varies | Cap at 3:00 |
+| Race-pace (125% intensity) | 250–1500m | 2:00–3:00 | varies | Cap at 3:00 |
 | Sprints (120%+ intensity) | 30–60s | 1–2 min | 1:2 | Well under cap |
 | Recovery between distance pieces | — | up to 3:00 | — | Never exceed |
 

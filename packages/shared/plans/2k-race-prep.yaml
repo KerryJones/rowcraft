@@ -13,7 +13,7 @@ weeks:
         notes: "30-minute steady row — aerobic base"
       - day_label: "Day 2"
         workout_id: "f1000000-0000-0000-0001-000000000002"
-        notes: "4x500m at race pace (112%)"
+        notes: "4x500m at 2K race pace (125%)"
       - day_label: "Day 3"
         workout_id: "f1000000-0000-0000-0001-000000000003"
         notes: "Easy 5K for volume"
