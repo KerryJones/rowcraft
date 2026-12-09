@@ -10,6 +10,7 @@ import '../../services/supabase_service.dart';
 import '../../services/workout_repository.dart';
 import '../../utils/hr_zones.dart';
 import '../../utils/pace_utils.dart' show kDefaultFtpWatts;
+import '../../utils/power_zones.dart';
 import '../../utils/workout_utils.dart';
 import '../../widgets/pending_sync_banner.dart';
 import '../../widgets/row_craft_app_bar.dart';
@@ -825,20 +826,14 @@ class _WorkoutCard extends StatelessWidget {
     final theme = Theme.of(context);
     final totalDist = computeTotalDistance(workout.segments);
     final estimatedSecs = computeEstimatedTotalTime(workout.segments, ftpWatts);
-    final dominantZone = computeDominantZone(workout.segments);
+    final dominantZone = computeDominantZone(workout.segments, ftpWatts);
+    final zoneInfo =
+        dominantZone != null ? powerZoneDisplayInfo(dominantZone) : null;
 
     // Hero value: distance for distance workouts, estimated duration for everything else
     final heroValue = workout.workoutType == WorkoutType.singleDistance
         ? formatDistance(totalDist ?? 0)
         : formatDuration(estimatedSecs);
-
-    const zoneColors = {
-      1: RowCraftTheme.hrZone1,
-      2: RowCraftTheme.hrZone2,
-      3: RowCraftTheme.hrZone3,
-      4: RowCraftTheme.hrZone4,
-      5: RowCraftTheme.hrZone5,
-    };
 
     return Card(
       child: InkWell(
@@ -858,19 +853,19 @@ class _WorkoutCard extends StatelessWidget {
                     style: theme.textTheme.displaySmall,
                   ),
                   const Spacer(),
-                  if (dominantZone != null && zoneColors.containsKey(dominantZone)) ...[
+                  if (zoneInfo != null) ...[
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                       decoration: BoxDecoration(
-                        color: zoneColors[dominantZone]!.withValues(alpha: 0.2),
+                        color: zoneInfo.color.withValues(alpha: 0.2),
                         borderRadius: BorderRadius.circular(4),
                       ),
                       child: Text(
-                        'Z$dominantZone',
+                        zoneInfo.shortLabel,
                         style: TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.bold,
-                          color: zoneColors[dominantZone],
+                          color: zoneInfo.color,
                         ),
                       ),
                     ),

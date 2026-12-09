@@ -1,3 +1,5 @@
+import '../utils/power_zones.dart';
+
 enum DurationType {
   time,
   distance,
@@ -23,8 +25,14 @@ class WorkoutSegment {
   /// Strokes per minute target (10–50).
   final int? targetStrokeRate;
 
-  /// HR zone (1–5) derived from targetIntensity at build/save time. Read-only.
+  /// Legacy zone (1–5) from targetIntensity mapped onto heart-rate
+  /// boundaries. Still round-tripped so older app builds keep working, but
+  /// never used for display — use [targetPowerZone].
   final int? targetHrZone;
+
+  /// Power zone (1–6, % FTP) derived from targetIntensity at build/save time.
+  /// Null when the segment has no intensity target. Drives segment display.
+  final int? targetPowerZone;
 
   /// True when this segment is an explicit rest interval (set by the seed
   /// builder, not inferred from targets). Free-row segments have no targets
@@ -38,6 +46,7 @@ class WorkoutSegment {
     this.targetWatts,
     this.targetStrokeRate,
     this.targetHrZone,
+    this.targetPowerZone,
     this.isRest = false,
   });
 
@@ -48,6 +57,7 @@ class WorkoutSegment {
     int? targetWatts,
     int? targetStrokeRate,
     int? targetHrZone,
+    int? targetPowerZone,
     bool? isRest,
   }) {
     return WorkoutSegment(
@@ -57,18 +67,25 @@ class WorkoutSegment {
       targetWatts: targetWatts ?? this.targetWatts,
       targetStrokeRate: targetStrokeRate ?? this.targetStrokeRate,
       targetHrZone: targetHrZone ?? this.targetHrZone,
+      targetPowerZone: targetPowerZone ?? this.targetPowerZone,
       isRest: isRest ?? this.isRest,
     );
   }
 
   factory WorkoutSegment.fromJson(Map<String, dynamic> json) {
+    final targetIntensity = (json['target_intensity'] as num?)?.toInt();
     return WorkoutSegment(
       durationType: DurationType.fromJson(json['duration_type'] as String),
       durationValue: (json['duration_value'] as num).toDouble(),
-      targetIntensity: (json['target_intensity'] as num?)?.toInt(),
+      targetIntensity: targetIntensity,
       targetWatts: (json['target_watts'] as num?)?.toInt(),
       targetStrokeRate: (json['target_stroke_rate'] as num?)?.toInt(),
       targetHrZone: (json['target_hr_zone'] as num?)?.toInt(),
+      // Old cached JSON (Drift CachedWorkouts) and unmigrated rows lack the
+      // key — derive it from intensity, never from target_hr_zone.
+      targetPowerZone: json.containsKey('target_power_zone')
+          ? (json['target_power_zone'] as num?)?.toInt()
+          : intensityToPowerZone(targetIntensity),
       isRest: (json['is_rest'] as bool?) ?? false,
     );
   }
@@ -81,6 +98,7 @@ class WorkoutSegment {
       if (targetWatts != null) 'target_watts': targetWatts,
       if (targetStrokeRate != null) 'target_stroke_rate': targetStrokeRate,
       if (targetHrZone != null) 'target_hr_zone': targetHrZone,
+      if (targetPowerZone != null) 'target_power_zone': targetPowerZone,
       if (isRest) 'is_rest': true,
     };
   }

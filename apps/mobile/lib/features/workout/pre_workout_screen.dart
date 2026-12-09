@@ -9,11 +9,12 @@ import '../../models/workout_segment.dart';
 import '../../services/supabase_service.dart';
 import '../../utils/pace_utils.dart'
     show formatPace, intensityToPaceTenths, kDefaultFtpWatts;
+import '../../utils/power_zones.dart';
 import '../../utils/segment_display.dart';
 import '../../utils/workout_utils.dart';
 import '../../widgets/connection_required_dialog.dart';
 import '../../widgets/difficulty_indicator.dart';
-import '../../widgets/hr_zone_donut.dart';
+import '../../widgets/power_zone_target_ring.dart';
 import '../../widgets/workout_graph.dart';
 import '../ble/ble_provider.dart';
 import '../ble/pm5_service.dart';
@@ -228,10 +229,10 @@ class _WorkoutDetailBody extends StatelessWidget {
         ? intensityToPaceTenths(avgIntensity, ftpWatts)
         : null;
 
-    // Collect HR zones from segments
-    final hrZones = <int>{};
+    // Collect power zones from segments
+    final powerZones = <int>{};
     for (final seg in segments) {
-      if (seg.targetHrZone != null) hrZones.add(seg.targetHrZone!);
+      if (seg.targetPowerZone != null) powerZones.add(seg.targetPowerZone!);
     }
 
     return Column(
@@ -291,11 +292,11 @@ class _WorkoutDetailBody extends StatelessWidget {
           ...segments.map((seg) => _SegmentRow(segment: seg, ftpWatts: ftpWatts)),
         ],
 
-        // HR Zone chips
-        if (hrZones.isNotEmpty) ...[
+        // Power zone chips
+        if (powerZones.isNotEmpty) ...[
           const SizedBox(height: 16),
           Text(
-            'Target HR Zones',
+            'Power Zones',
             style: theme.textTheme.labelLarge?.copyWith(
               color: RowCraftTheme.subtleGrey,
             ),
@@ -303,8 +304,9 @@ class _WorkoutDetailBody extends StatelessWidget {
           const SizedBox(height: 8),
           Wrap(
             spacing: 8,
-            children: (hrZones.toList()..sort()).map((zone) {
-              final color = _hrZoneColor(zone);
+            children: (powerZones.toList()..sort()).map((zone) {
+              final info = powerZoneDisplayInfo(zone);
+              final color = info.color;
               return Container(
                 padding: const EdgeInsets.symmetric(
                   horizontal: 10,
@@ -315,7 +317,7 @@ class _WorkoutDetailBody extends StatelessWidget {
                   borderRadius: BorderRadius.circular(6),
                 ),
                 child: Text(
-                  'Zone $zone',
+                  '${info.shortLabel} ${info.name}',
                   style: TextStyle(
                     color: color,
                     fontSize: 12,
@@ -345,17 +347,6 @@ class _WorkoutDetailBody extends StatelessWidget {
       ],
     );
   }
-
-  static Color _hrZoneColor(int zone) {
-    return switch (zone) {
-      1 => RowCraftTheme.hrZone1,
-      2 => RowCraftTheme.hrZone2,
-      3 => RowCraftTheme.hrZone3,
-      4 => RowCraftTheme.hrZone4,
-      5 => RowCraftTheme.hrZone5,
-      _ => RowCraftTheme.subtleGrey,
-    };
-  }
 }
 
 class _SegmentRow extends StatelessWidget {
@@ -380,7 +371,7 @@ class _SegmentRow extends StatelessWidget {
           child: Row(
             children: [
               const SizedBox(width: 10),
-              HrZoneTargetRing(targetZone: segment.targetHrZone),
+              PowerZoneTargetRing(targetZone: segment.targetPowerZone),
               const SizedBox(width: 10),
               Expanded(
                 child: Padding(

@@ -29,6 +29,7 @@ void main() {
         'target_intensity': 80,
         'target_stroke_rate': 28,
         'target_hr_zone': 4,
+        'target_power_zone': 3,
       };
 
       final segment = WorkoutSegment.fromJson(json);
@@ -37,6 +38,32 @@ void main() {
       expect(segment.targetIntensity, 80);
       expect(segment.targetStrokeRate, 28);
       expect(segment.targetHrZone, 4);
+      expect(segment.targetPowerZone, 3);
+    });
+
+    test('missing target_power_zone falls back to intensity, not HR zone', () {
+      // Old cached JSON predates target_power_zone.
+      final json = {
+        'duration_type': 'time',
+        'duration_value': 300.0,
+        'target_intensity': 95,
+        'target_hr_zone': 5,
+      };
+
+      final segment = WorkoutSegment.fromJson(json);
+      expect(segment.targetHrZone, 5);
+      expect(segment.targetPowerZone, 4);
+    });
+
+    test('explicit null target_power_zone is kept null', () {
+      final json = {
+        'duration_type': 'time',
+        'duration_value': 300.0,
+        'target_intensity': 95,
+        'target_power_zone': null,
+      };
+
+      expect(WorkoutSegment.fromJson(json).targetPowerZone, isNull);
     });
 
     test('null targets handled correctly', () {
@@ -49,6 +76,7 @@ void main() {
       expect(segment.targetIntensity, isNull);
       expect(segment.targetStrokeRate, isNull);
       expect(segment.targetHrZone, isNull);
+      expect(segment.targetPowerZone, isNull);
     });
 
     test('durationValue handles int values from JSON', () {
@@ -83,6 +111,7 @@ void main() {
         targetIntensity: 80,
         targetStrokeRate: 28,
         targetHrZone: 4,
+        targetPowerZone: 3,
       );
 
       final json = segment.toJson();
@@ -92,6 +121,7 @@ void main() {
       expect(json['target_intensity'], 80);
       expect(json['target_stroke_rate'], 28);
       expect(json['target_hr_zone'], 4);
+      expect(json['target_power_zone'], 3);
     });
 
     test('omits null targets and is_rest=false from JSON', () {
@@ -104,6 +134,7 @@ void main() {
       expect(json.containsKey('target_intensity'), isFalse);
       expect(json.containsKey('target_stroke_rate'), isFalse);
       expect(json.containsKey('target_hr_zone'), isFalse);
+      expect(json.containsKey('target_power_zone'), isFalse);
       expect(json.containsKey('is_rest'), isFalse);
     });
 
@@ -127,6 +158,7 @@ void main() {
         'target_intensity': 80,
         'target_stroke_rate': 28,
         'target_hr_zone': 4,
+        'target_power_zone': 3,
       };
 
       final segment = WorkoutSegment.fromJson(original);
@@ -137,6 +169,20 @@ void main() {
       expect(json['target_intensity'], original['target_intensity']);
       expect(json['target_stroke_rate'], original['target_stroke_rate']);
       expect(json['target_hr_zone'], original['target_hr_zone']);
+      expect(json['target_power_zone'], original['target_power_zone']);
+    });
+
+    test('derived power zone is written on roundtrip of old JSON', () {
+      final original = {
+        'duration_type': 'time',
+        'duration_value': 600.0,
+        'target_intensity': 70,
+        'target_hr_zone': 1,
+      };
+
+      final json = WorkoutSegment.fromJson(original).toJson();
+      expect(json['target_hr_zone'], 1);
+      expect(json['target_power_zone'], 2);
     });
 
     test('minimal segment survives roundtrip', () {
@@ -154,6 +200,7 @@ void main() {
       expect(roundtripped.targetIntensity, isNull);
       expect(roundtripped.targetStrokeRate, isNull);
       expect(roundtripped.targetHrZone, isNull);
+      expect(roundtripped.targetPowerZone, isNull);
     });
   });
 
@@ -261,6 +308,7 @@ void main() {
         targetIntensity: 80,
         targetStrokeRate: 28,
         targetHrZone: 4,
+        targetPowerZone: 3,
       );
 
       final copied = original.copyWith(durationValue: 500.0);
@@ -270,6 +318,8 @@ void main() {
       expect(copied.targetIntensity, original.targetIntensity);
       expect(copied.targetStrokeRate, original.targetStrokeRate);
       expect(copied.targetHrZone, original.targetHrZone);
+      expect(copied.targetPowerZone, original.targetPowerZone);
+      expect(original.copyWith(targetPowerZone: 5).targetPowerZone, 5);
     });
   });
 

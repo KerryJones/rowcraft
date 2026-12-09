@@ -163,14 +163,19 @@ String formatDuration(int totalSeconds) {
   return '$m:${s.toString().padLeft(2, '0')}';
 }
 
-/// Compute the dominant HR zone (duration-weighted).
-/// Returns the zone number (1-5) with the most total duration, or null if no zones.
-int? computeDominantZone(List<WorkoutSegment> segments) {
+/// Compute the dominant power zone (duration-weighted).
+/// Returns the zone number (1-6) with the most total duration, or null if no zones.
+///
+/// Weights by [effectiveDuration] (estimated seconds) rather than raw
+/// durationValue, which is seconds, metres, or calories depending on the
+/// segment — summing those mixed units let a 500m piece outweigh a 5:00 one.
+int? computeDominantZone(List<WorkoutSegment> segments, int ftpWatts) {
   final zoneDurations = <int, double>{};
   for (final seg in segments) {
-    if (seg.targetHrZone == null) continue;
-    zoneDurations[seg.targetHrZone!] =
-        (zoneDurations[seg.targetHrZone!] ?? 0) + seg.durationValue;
+    final zone = seg.targetPowerZone;
+    if (zone == null) continue;
+    zoneDurations[zone] =
+        (zoneDurations[zone] ?? 0) + effectiveDuration(seg, ftpWatts);
   }
   if (zoneDurations.isEmpty) return null;
   int? maxZone;
