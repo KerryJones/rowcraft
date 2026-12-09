@@ -1,6 +1,6 @@
 id: 50000000-0000-0000-0000-000000000005
 title: "Descending Ladder"
-description: "Descending distance with stepped intensity: threshold pieces (95%) give way to VO2max (112%) and sprint (120%) as the pieces shorten."
+description: "Descending distance with stepped intensity: threshold pieces (95%) give way to VO2max (112%) and a closing sprint (130%) faster than 2K pace as the pieces shorten."
 difficulty: advanced
 tags: [vo2max, ladder, descending]
 segments:
@@ -20,7 +20,7 @@ segments:
     stroke_rate: 30
   - duration: "2:00"
   - duration: 500m
-    intensity: 120%
+    intensity: 130%
     stroke_rate: 32
   - duration: "5:00"
     intensity: 60%
