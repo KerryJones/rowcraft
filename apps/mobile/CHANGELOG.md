@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.16.5](https://github.com/KerryJones/rowcraft/compare/rowcraft-mobile-v0.16.4...rowcraft-mobile-v0.16.5) (2026-12-10)
+
+
+### Bug Fixes
+
+* show live heart-rate zone next to live heart rate ([4757dd2](https://github.com/KerryJones/rowcraft/commit/4757dd2d8242962cd4d9a3b6f252f8466b7d3610))
+* show power zones for workout segments ([4757dd2](https://github.com/KerryJones/rowcraft/commit/4757dd2d8242962cd4d9a3b6f252f8466b7d3610))
+
 ## [0.16.4](https://github.com/KerryJones/rowcraft/compare/rowcraft-mobile-v0.16.3...rowcraft-mobile-v0.16.4) (2026-11-26)
 
 
