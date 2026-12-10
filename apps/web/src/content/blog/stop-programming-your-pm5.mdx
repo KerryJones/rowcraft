@@ -48,7 +48,7 @@ The PM5 speaks a protocol called CSAFE over Bluetooth Low Energy (BLE) ([Concept
 
 One important technical detail: **all real-time data from the PM5 must be read via BLE notifications, not BLE reads.** Direct reads return junk data. This is a common mistake developers make when building PM5 integrations, and it's why some third-party apps show incorrect or missing data.
 
-The PM5 also only allows **one BLE connection at a time.** If ErgData is connected, nothing else can connect. If you're using a different app, ErgData can't connect.
+The PM5 also only allows **one BLE connection at a time.** If ErgData is connected, nothing else can connect. If you're using a different app, ErgData can't connect. This is a hardware limitation, not a software choice.
 
 ## What RowCraft does differently
 
