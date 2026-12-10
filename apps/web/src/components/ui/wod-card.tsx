@@ -5,19 +5,8 @@ import { WorkoutGraph } from '@/components/workout-graph';
 import { formatWorkoutType, formatDuration, formatDistance } from '@/lib/utils/format';
 import { getEffectiveFtp } from '@/lib/utils/ftp';
 import { computeTotalDistance, estimateTotalSeconds, computeDominantZone } from '@/lib/utils/workout';
+import { getPowerZone } from '@/lib/utils/power-zones';
 import { Flame, RefreshCw } from 'lucide-react';
-
-const ZONE_LABELS: Record<number, string> = {
-  1: 'Z1', 2: 'Z2', 3: 'Z3', 4: 'Z4', 5: 'Z5',
-};
-
-const ZONE_COLORS: Record<number, { text: string; bg: string }> = {
-  1: { text: 'text-green-400', bg: 'bg-green-500/20' },
-  2: { text: 'text-sky-400', bg: 'bg-sky-500/20' },
-  3: { text: 'text-amber-300', bg: 'bg-amber-400/20' },
-  4: { text: 'text-orange-400', bg: 'bg-orange-500/20' },
-  5: { text: 'text-red-400', bg: 'bg-red-500/20' },
-};
 
 interface WodCardProps {
   workout: Workout;
@@ -30,14 +19,12 @@ interface WodCardProps {
 export function WodCard({ workout, onShuffle, onView, canShuffle = true, ftpWatts }: WodCardProps) {
   const totalDistance = computeTotalDistance(workout.segments);
   const estimatedSecs = estimateTotalSeconds(workout.segments, getEffectiveFtp(ftpWatts ?? null));
-  const dominantZone = computeDominantZone(workout.segments);
+  const dominantZone = getPowerZone(computeDominantZone(workout.segments));
 
   // Hero stat: distance for distance workouts, estimated duration for everything else
   const heroValue = totalDistance !== null
     ? formatDistance(totalDistance)
     : formatDuration(estimatedSecs);
-
-  const zoneStyle = dominantZone ? ZONE_COLORS[dominantZone] : null;
 
   return (
     <button
@@ -75,9 +62,13 @@ export function WodCard({ workout, onShuffle, onView, canShuffle = true, ftpWatt
           <span className="rounded-full bg-amber-500/20 px-2.5 py-0.5 text-xs font-medium text-amber-400">
             {formatWorkoutType(workout.workout_type)}
           </span>
-          {zoneStyle && (
-            <span className={`rounded-full px-2 py-0.5 text-xs font-bold ${zoneStyle.text} ${zoneStyle.bg}`}>
-              {ZONE_LABELS[dominantZone!]}
+          {dominantZone && (
+            <span
+              className="rounded-full px-2 py-0.5 text-xs font-bold"
+              style={{ backgroundColor: `${dominantZone.color}33`, color: dominantZone.color }}
+              title={`${dominantZone.label} power zone`}
+            >
+              {dominantZone.shortLabel}
             </span>
           )}
         </div>

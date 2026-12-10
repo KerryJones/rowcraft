@@ -1,6 +1,7 @@
 import type { WorkoutSegment } from '@/lib/types';
 import { isRestSegment } from '@/lib/types';
 import { formatSegmentDuration } from '@/lib/utils/format';
+import { getPowerZone } from '@/lib/utils/power-zones';
 import { getSegmentDisplayColor } from '@/lib/utils/segment-color';
 
 interface SegmentTimelineProps {
@@ -13,7 +14,8 @@ export function SegmentTimeline({ segments }: SegmentTimelineProps) {
       {segments.map((segment, i) => {
         const color = getSegmentDisplayColor(segment);
         const isRest = isRestSegment(segment);
-        const label = isRest ? 'Rest' : segment.target_hr_zone != null ? `Z${segment.target_hr_zone}` : 'Active';
+        const powerZone = getPowerZone(segment.target_power_zone);
+        const label = isRest ? 'Rest' : powerZone ? `${powerZone.shortLabel} ${powerZone.label}` : 'Active';
 
         return (
           <div key={i} className="flex gap-3">

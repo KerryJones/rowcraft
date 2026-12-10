@@ -32,7 +32,7 @@ const features = [
   {
     icon: Gauge,
     title: 'Pace Guidance',
-    description: 'FTP-based pace targets and HR zones keep you in the right intensity for every segment.',
+    description: 'FTP-based pace targets and power zones keep you at the right intensity for every segment, with live heart rate alongside.',
   },
 ];
 

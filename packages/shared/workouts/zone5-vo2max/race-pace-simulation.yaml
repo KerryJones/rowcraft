@@ -11,7 +11,7 @@ segments:
     reps: 4
     work:
       duration: 500m
-      intensity: 112%
+      intensity: 125%
       stroke_rate: 30
     rest:
       duration: "2:00"

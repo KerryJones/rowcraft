@@ -5,6 +5,7 @@ import { ChevronUp, ChevronDown, Copy, Trash2 } from 'lucide-react';
 import type { WorkoutSegment, DurationType } from '@/lib/types';
 import { formatDuration, formatPace, parseDuration } from '@/lib/utils/format';
 import { resolveIntensityToPace, getEffectiveFtp, intensityToHrZone } from '@/lib/utils/ftp';
+import { intensityToPowerZone } from '@/lib/utils/power-zones';
 import { getSegmentDisplayColor } from '@/lib/utils/segment-color';
 import { Switch } from '@/components/ui/switch';
 
@@ -53,6 +54,7 @@ export function BuilderSegmentItem({
 	function updateField<K extends keyof WorkoutSegment>(key: K, value: WorkoutSegment[K]) {
 		const updated = { ...segment, [key]: value };
 		if (key === 'target_intensity') {
+			updated.target_power_zone = intensityToPowerZone(updated.target_intensity);
 			updated.target_hr_zone = intensityToHrZone(updated.target_intensity);
 		}
 		onChange(updated);
@@ -67,6 +69,7 @@ export function BuilderSegmentItem({
 				target_intensity: null,
 				target_watts: null,
 				target_stroke_rate: null,
+				target_power_zone: null,
 				target_hr_zone: null,
 			}),
 		});

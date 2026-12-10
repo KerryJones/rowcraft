@@ -13,6 +13,7 @@ import '../../services/settings_service.dart';
 import '../../utils/pace_utils.dart';
 import '../../utils/segment_color.dart';
 import '../../utils/hr_zones.dart';
+import '../../utils/power_zones.dart';
 import '../../widgets/hr_zone_badge.dart';
 import '../ble/ble_provider.dart';
 import '../ble/pm5_service.dart';
@@ -609,10 +610,9 @@ class _CurrentSegment extends StatelessWidget {
     final String segmentName;
     if (segment.isRest) {
       segmentName = 'REST';
-    } else if (segment.targetHrZone != null) {
-      segmentName = zoneDisplayInfo(segment.targetHrZone!, session.zoneSystem)
-          .name
-          .toUpperCase();
+    } else if (segment.targetPowerZone != null) {
+      segmentName =
+          powerZoneDisplayInfo(segment.targetPowerZone!).name.toUpperCase();
     } else {
       segmentName = 'FREE ROW';
     }
@@ -731,10 +731,8 @@ class _CurrentSegment extends StatelessWidget {
                     final hr = data.heartRate!;
                     final maxHr = session.maxHeartRate ?? 190;
                     final restHr = session.restingHeartRate;
-                    final zone = segment.targetHrZone ??
-                        estimateHrZone(hr, maxHr, restingHr: restHr);
+                    final zone = estimateHrZone(hr, maxHr, restingHr: restHr);
                     final info = zoneDisplayInfo(zone, session.zoneSystem);
-                    final isEstimated = segment.targetHrZone == null;
                     return Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
@@ -753,7 +751,6 @@ class _CurrentSegment extends StatelessWidget {
                         HrZoneBadge(
                           zone: zone,
                           color: info.color,
-                          estimated: isEstimated,
                           zoneSystem: session.zoneSystem,
                         ),
                       ],

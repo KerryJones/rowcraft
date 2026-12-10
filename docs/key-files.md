@@ -17,7 +17,8 @@
 |------|---------|
 | `lib/types.ts` | All TypeScript interfaces (master type definitions) |
 | `lib/utils/format.ts` | Display formatting (pace, duration, distance) |
-| `lib/utils/ftp.ts` | FTP intensity resolution, power/HR zones, C2 watts↔pace formula |
+| `lib/utils/ftp.ts` | FTP intensity resolution, heart-rate zones, C2 watts↔pace formula |
+| `lib/utils/power-zones.ts` | Power zones (% FTP) for workout segments, mirrors `packages/shared/power-zones.json` |
 | `lib/utils/workout.ts` | Workout summary computations |
 | `lib/utils/builder-validation.ts` | Validate workout title + segments before save |
 | `lib/supabase/server.ts` | Server-side Supabase client (cookie auth) |

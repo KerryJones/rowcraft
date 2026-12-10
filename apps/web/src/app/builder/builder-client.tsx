@@ -6,11 +6,12 @@ import { createSupabaseBrowser } from '@/lib/supabase/client';
 import type { Workout, WorkoutSegment, Profile } from '@/lib/types';
 import { normalizeWorkoutSegments } from '@/lib/types';
 import { intensityToHrZone } from '@/lib/utils/ftp';
+import { intensityToPowerZone } from '@/lib/utils/power-zones';
 import { WorkoutGraph } from '@/components/workout-graph';
 import { StatsBar } from '@/components/ui/stats-bar';
 import { BuilderHeader } from '@/components/ui/builder-header';
 import { BuilderSegmentItem, SEGMENT_GRID_COLS } from '@/components/ui/builder-segment-item';
-import { HrZoneLegend } from '@/components/ui/hr-zone-legend';
+import { PowerZoneLegend } from '@/components/ui/power-zone-legend';
 import { validateWorkout } from '@/lib/utils/builder-validation';
 import { inferWorkoutType } from '@/lib/utils/workout';
 import { Plus, Save, Loader2, Dumbbell } from 'lucide-react';
@@ -27,6 +28,7 @@ function makeDefaultSegment(lastIntensity: number | null): WorkoutSegment {
     target_intensity: intensity,
     target_watts: null,
     target_stroke_rate: null,
+    target_power_zone: intensityToPowerZone(intensity),
     target_hr_zone: intensityToHrZone(intensity),
     messages: null,
   };
@@ -96,7 +98,12 @@ export default function BuilderPage() {
         setDescription(w.description);
         setTags(w.tags);
         setIsPublic(w.is_public);
-        const normalized = normalizeWorkoutSegments(w.segments);
+        // Derive power zones on load too, so workouts saved before power zones
+        // existed show zone colors while editing (save derives them again).
+        const normalized = normalizeWorkoutSegments(w.segments).map((s) => ({
+          ...s,
+          target_power_zone: intensityToPowerZone(s.target_intensity),
+        }));
         setSegments(normalized);
         setSegmentKeys(normalized.map(() => makeKey()));
       }
@@ -130,6 +137,7 @@ export default function BuilderPage() {
       target_intensity: null,
       target_watts: null,
       target_stroke_rate: null,
+      target_power_zone: null,
       target_hr_zone: null,
       is_rest: true,
       messages: null,
@@ -198,9 +206,11 @@ export default function BuilderPage() {
     const supabase = createSupabaseBrowser();
 
     try {
-      // Ensure hr_zone is derived from intensity before saving
+      // Derive zones from intensity before saving. target_hr_zone is the legacy
+      // key that app builds predating power zones still read.
       const normalizedSegments = segments.map((s) => ({
         ...s,
+        target_power_zone: intensityToPowerZone(s.target_intensity),
         target_hr_zone: intensityToHrZone(s.target_intensity),
       }));
 
@@ -312,7 +322,7 @@ export default function BuilderPage() {
           </div>
 
           <div className="mb-4">
-            <HrZoneLegend zoneSystem={profile?.zone_system ?? 'rowing'} />
+            <PowerZoneLegend />
           </div>
 
           {/* Segment list */}

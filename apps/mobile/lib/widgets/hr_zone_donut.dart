@@ -60,33 +60,3 @@ class HrZoneDonut extends StatelessWidget {
     );
   }
 }
-
-/// Single-color target ring (no chart). Used in pre-workout / planning where
-/// no actual HR data exists yet.
-class HrZoneTargetRing extends StatelessWidget {
-  final int? targetZone;
-  final double size;
-  final double strokeWidth;
-
-  const HrZoneTargetRing({
-    super.key,
-    required this.targetZone,
-    this.size = 22,
-    this.strokeWidth = 3,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final color = targetZone != null
-        ? zoneColor(targetZone!)
-        : RowCraftTheme.subtleGrey.withValues(alpha: 0.4);
-    return Container(
-      width: size,
-      height: size,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        border: Border.all(color: color, width: strokeWidth),
-      ),
-    );
-  }
-}

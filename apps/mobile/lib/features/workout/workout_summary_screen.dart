@@ -13,6 +13,7 @@ import '../../widgets/content_constraint.dart';
 import '../../models/workout_result.dart';
 import '../../models/workout_segment.dart';
 import '../../utils/hr_zones.dart' as hr_zones;
+import '../../utils/power_zones.dart' show powerZoneDisplayInfo;
 import '../../utils/segment_color.dart';
 import '../../utils/time_in_zone.dart' show timeInZone;
 import '../../models/workout_time_sample.dart';
@@ -641,10 +642,9 @@ class _SplitsTable extends StatelessWidget {
                   typeLabel = '--';
                 } else if (seg.isRest) {
                   typeLabel = 'Rest';
-                } else if (seg.targetHrZone != null) {
-                  typeLabel = hr_zones
-                      .zoneDisplayInfo(seg.targetHrZone!, zoneSystem)
-                      .name;
+                } else if (seg.targetPowerZone != null) {
+                  typeLabel =
+                      powerZoneDisplayInfo(seg.targetPowerZone!).name;
                 } else {
                   typeLabel = seg.durationType == DurationType.time
                       ? 'Free'

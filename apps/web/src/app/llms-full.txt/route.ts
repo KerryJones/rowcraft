@@ -1,5 +1,6 @@
 import { createSupabaseServer } from '@/lib/supabase/server';
 import { SITE_URL } from '@/lib/seo';
+import { POWER_ZONES, formatPowerZoneRange } from '@/lib/utils/power-zones';
 
 export const revalidate = 3600;
 
@@ -24,6 +25,16 @@ export async function GET() {
     '',
     '> Complete listing of all public workouts and training plans available on RowCraft,',
     '> a free rowing workout platform for Concept2 ergometers.',
+    '',
+    '## Zones',
+    '',
+    'Each workout segment has a power zone, based on its target intensity as a percentage of FTP:',
+    '',
+    ...POWER_ZONES.map((z) => `- ${z.shortLabel} ${z.label}: ${formatPowerZoneRange(z)} of FTP`),
+    '',
+    'Heart-rate zones are a separate five-zone scale (% of heart-rate reserve, or % of max heart rate)',
+    'that tracks how the rower responds. Power zones and heart-rate zones use different boundaries.',
+    'The "Zone 1"–"Zone 5" workout categories below are library categories, not either scale.',
     '',
     '## Training Plans',
     '',

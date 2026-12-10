@@ -141,7 +141,7 @@ segments:
     reps: 3
     work:
       duration: "500m"     # or 1000m, 1500m for different specificity
-      intensity: 112%
+      intensity: 125%      # ≈ 2K pace: FTP is ~75–80% of 2K power
       stroke_rate: 30
     rest:
       duration: "3:00"

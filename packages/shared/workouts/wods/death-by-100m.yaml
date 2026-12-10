@@ -28,7 +28,7 @@ segments:
     stroke_rate: 30
   - duration: "30"
   - duration: 100m
-    intensity: 120%
+    intensity: 130%
     stroke_rate: 32
   - duration: "5:00"
     intensity: 60%

@@ -399,4 +399,33 @@ void main() {
       expect(formatDistance(500), '500m');
     });
   });
+
+  group('computeDominantZone', () {
+    test('returns null when no segment has a power zone', () {
+      const segs = [
+        WorkoutSegment(durationType: DurationType.time, durationValue: 300),
+      ];
+      expect(computeDominantZone(segs, kDefaultFtpWatts), isNull);
+    });
+
+    test('weights by estimated seconds, not raw metres vs seconds', () {
+      // 600m at 95% FTP is ~2:40 of rowing; 5:00 at 70% FTP is longer, so
+      // zone 2 dominates even though 600 > 300 in raw durationValue.
+      const segs = [
+        WorkoutSegment(
+          durationType: DurationType.distance,
+          durationValue: 600,
+          targetIntensity: 95,
+          targetPowerZone: 4,
+        ),
+        WorkoutSegment(
+          durationType: DurationType.time,
+          durationValue: 300,
+          targetIntensity: 70,
+          targetPowerZone: 2,
+        ),
+      ];
+      expect(computeDominantZone(segs, kDefaultFtpWatts), 2);
+    });
+  });
 }

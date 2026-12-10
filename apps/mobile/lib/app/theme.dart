@@ -19,12 +19,21 @@ class RowCraftTheme {
   // Rest segment color (no HR zone)
   static const Color segmentRest = Color(0xFF6B7280);     // gray-500
 
-  // HR zone colors — segment color is derived from HR zone (5-zone model)
+  // HR zone colors — live heart rate and time-in-zone (5-zone model)
   static const Color hrZone1 = Color(0xFF66BB6A);   // recovery — green
   static const Color hrZone2 = Color(0xFF29B6F6);   // endurance — light blue
   static const Color hrZone3 = Color(0xFFFFB300);   // tempo — amber
   static const Color hrZone4 = Color(0xFFFF7043);   // threshold — deep orange
   static const Color hrZone5 = Color(0xFFEF5350);   // VO2 max — red
+
+  // Power zone colors — segment color is derived from power zone (% FTP,
+  // 6-zone Coggan model). Separate from the HR zone colors above.
+  static const Color powerZone1 = Color(0xFF94A3B8); // recovery — slate
+  static const Color powerZone2 = Color(0xFF3B82F6); // endurance — blue
+  static const Color powerZone3 = Color(0xFF22C55E); // tempo — green
+  static const Color powerZone4 = Color(0xFFEAB308); // threshold — yellow
+  static const Color powerZone5 = Color(0xFFF97316); // VO2max — orange
+  static const Color powerZone6 = Color(0xFFEF4444); // anaerobic — red
 
   static ThemeData get dark {
     const colorScheme = ColorScheme.dark(

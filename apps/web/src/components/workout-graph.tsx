@@ -5,13 +5,13 @@ import { isRestSegment } from '@/lib/types';
 import { cn } from '@/lib/utils/cn';
 import { formatSegmentDuration } from '@/lib/utils/format';
 import { resolveIntensityToPace, getEffectiveFtp, wattsToPaceTenths } from '@/lib/utils/ftp';
+import { getPowerZone } from '@/lib/utils/power-zones';
 import { getSegmentDisplayColor } from '@/lib/utils/segment-color';
 import { computeCumulativeMinutes, expandSegments } from '@/lib/utils/workout';
 
 function segmentBarLabel(segment: WorkoutSegment): string {
   if (isRestSegment(segment)) return 'R';
-  if (segment.target_hr_zone != null) return `Z${segment.target_hr_zone}`;
-  return '';
+  return getPowerZone(segment.target_power_zone)?.shortLabel ?? '';
 }
 
 const BAR_GAP = 1.5;

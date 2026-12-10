@@ -1,4 +1,9 @@
 import { SITE_URL } from '@/lib/seo';
+import { POWER_ZONES, formatPowerZoneRange } from '@/lib/utils/power-zones';
+
+const powerZoneLines = POWER_ZONES.map(
+  (z) => `- ${z.shortLabel} ${z.label}: ${formatPowerZoneRange(z)} of FTP`,
+).join('\n');
 
 export function GET() {
   const content = `# RowCraft
@@ -13,13 +18,21 @@ export function GET() {
 
 ## Workout Categories
 
-RowCraft workouts are organized by heart rate training zone:
+RowCraft workouts are organized into training-zone categories:
 
 - Zone 1 Recovery: Light effort, active recovery sessions
 - Zone 2 Aerobic: Steady state, base building, fat burning
 - Zone 3 Tempo: Moderate intensity, lactate threshold development
 - Zone 4 Threshold: High intensity interval training
 - Zone 5 VO2max: Maximum effort sprint intervals
+
+## Zones
+
+Each workout segment has a power zone, based on its target intensity as a percentage of the rower's FTP (functional threshold power):
+
+${powerZoneLines}
+
+Power zones describe what a workout asks for. Heart-rate zones describe how the rower's body responds, and RowCraft tracks them on a separate five-zone scale (% of heart-rate reserve, or % of max heart rate). The two scales use different boundaries and are not interchangeable.
 
 ## Training Plan Collections
 
@@ -32,7 +45,8 @@ RowCraft workouts are organized by heart rate training zone:
 ## Features
 
 - FTP-based pace targets personalized to each rower's fitness level
-- Heart rate zone guidance for every workout segment
+- Power zone (% FTP) for every workout segment
+- Live heart-rate zone tracking with a heart-rate strap
 - Bluetooth connection to Concept2 PM5 monitor
 - Custom workout builder with work, rest, warmup, and cooldown segments
 - Coaching cues displayed during workouts

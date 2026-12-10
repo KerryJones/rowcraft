@@ -19,9 +19,17 @@ Three time units coexist; confusing them yields plausible numbers off by 10x.
 - **Scanning is deliberately unfiltered — don't "fix" it with a scan filter.** The PM5 advertises `CE060000` only in its scan-response packet, which some Android stacks won't match, so the app scans wide and filters client-side (`pm5_service.dart:95-97`). Polar straps rotate BLE privacy addresses and appear as several `device.id`s, so results are deduped by case-folded name while connect logic still keys off `device.id` (`apps/mobile/lib/features/ble/ble_provider.dart:19-22`).
 - **0 and 255 are sentinels, not data.** HR byte `255`/`0` means "no strap" → `null` (`pm5_parser.dart:72-73`); drag factor `0` means "no reading" and is passed as `null` to `copyWith`, which *keeps the previous value* (`:48`). Separately, `resolveSegmentTargetPace() == 0` means "no target" and doubles as the pace-fail enable flag (`apps/mobile/lib/utils/pace_utils.dart:86` → `workout_engine.dart:1098`).
 
-## HR zones — one source of truth, five copies
+## Power zones and HR zones are separate scales
 
-`packages/shared/hr-zones.json` holds `[55, 75, 85, 92, 97]`. Changing it means changing every mirror, and only two are guarded:
+A segment's **power zone** says what the workout asks for (% of FTP); a **heart-rate zone** says what the body is doing. Never derive one from the other or show them as one "zone" — threshold is ~100% FTP but ~85–92% HRmax.
+
+**Power zones** — `packages/shared/power-zones.json`: lower bounds `[56, 76, 91, 106, 121]`, P1 Recovery → P6 Anaerobic (Coggan-style). Stored per segment as `target_power_zone` (build-seeds, web builder, migration `024_power_zones.sql`) and used for segment colour, labels and dominant zone. Mirrors: `apps/web/src/lib/utils/power-zones.ts` (guarded by `power-zone-boundaries.test.ts`), `apps/mobile/lib/utils/power_zones.dart` (guarded by `test/utils/power_zones_boundaries_test.dart`), and the `supabase/seed.sql` comment block (**not** guarded). Mobile `WorkoutSegment.fromJson` falls back to `intensityToPowerZone(targetIntensity)` when the key is missing (old Drift cache rows).
+
+**Legacy `target_hr_zone`** is still written next to `target_power_zone` (intensity run through the HR boundaries) so app builds that predate power zones keep their colours. Nothing reads it for display; drop it once testers are off those builds.
+
+## HR zones — one source of truth, four copies
+
+`packages/shared/hr-zones.json` holds `[55, 75, 85, 92, 97]` — heart rate only (%HRR, or %HRmax without resting HR). Changing it means changing every mirror, and only two are guarded:
 
 | Copy | Guarded? |
 |---|---|
@@ -29,21 +37,20 @@ Three time units coexist; confusing them yields plausible numbers off by 10x.
 | `apps/mobile/lib/utils/hr_zones.dart:46-122` (zone lists) | yes — `apps/mobile/test/utils/hr_zones_boundaries_test.dart` |
 | `apps/mobile/lib/utils/hr_zones.dart:185-189` (`estimateHrZone` literals) | **no** |
 | `apps/mobile/lib/features/workout/hr_zone_gauge.dart:40` (`_zoneFractions`, expressed 0–1 not 0–100) | **no** |
-| `supabase/seed.sql:5-14` (comment block) | **no** — has already drifted once |
 
-`scripts/build-seeds.ts` reads the JSON directly, so seed data and the unguarded copies can disagree silently.
+`scripts/build-seeds.ts` reads the JSON directly (for the legacy key only), so seed data and the unguarded copies can disagree silently.
 
-Zone *names* are offset from the obvious reading: in `apps/web/src/lib/utils/ftp.ts:45-91` the `HrZoneName` `'tempo'` is **Z2**, `'threshold'` is Z3, `'vo2max'` is Z4, `'max'` is Z5. The comments at `segment-color.ts:4-8` use the shifted labels ("3: tempo") and are the outlier — go by `ftp.ts`.
+Zone *names* are offset from the obvious reading: in `apps/web/src/lib/utils/ftp.ts:45-91` the `HrZoneName` `'tempo'` is **Z2**, `'threshold'` is Z3, `'vo2max'` is Z4, `'max'` is Z5.
 
 ## Segments have no type field
 
-Behaviour is derived from content. Rest = no `target_intensity` **and** no `target_stroke_rate`. `target_hr_zone` is precomputed at build/save time and display code reads the stored value rather than recomputing (`apps/web/src/lib/utils/segment-color.ts:14-19`, `apps/mobile/lib/utils/segment_color.dart:9-13`). Migration `013_remove_segment_type.sql` dropped the old column; don't reintroduce it.
+Behaviour is derived from content. Rest = no `target_intensity` **and** no `target_stroke_rate`. `target_power_zone` is precomputed at build/save time and display code reads the stored value rather than recomputing (`apps/web/src/lib/utils/segment-color.ts`, `apps/mobile/lib/utils/segment_color.dart`). Migration `013_remove_segment_type.sql` dropped the old column; don't reintroduce it.
 
-Zone `0` and zone `null` are different and coloured differently: a segment with no zone is gray `#6b7280` (`segment-color.ts:11`), but a *live* HR below 55% returns zone `0`, which `zoneColor(0)` deliberately paints green — Z1's colour (`apps/mobile/lib/utils/hr_zones.dart:195-196`). `time_in_zone.dart:42` drops zone 0 from distribution charts entirely.
+Zone `0` and zone `null` are different and coloured differently: a segment with no power zone is gray `#6b7280` (`segment-color.ts`), but a *live* HR below 55% returns zone `0`, which `zoneColor(0)` deliberately paints green — Z1's colour (`apps/mobile/lib/utils/hr_zones.dart:195-196`). `time_in_zone.dart:42` drops zone 0 from distribution charts entirely.
 
 ## Mobile state — traps that look like nothing
 
-- **`copyWith` cannot clear a nullable field on most models.** `BleState` (`apps/mobile/lib/features/ble/ble_provider.dart:139-169`) and `WorkoutSessionState` (`apps/mobile/lib/features/workout/workout_provider.dart:148-215`) use an `Object _sentinel` to distinguish "not passed" from "explicitly null". Every other model — `PM5Data` (`apps/mobile/lib/models/pm5_data.dart:50-76`), `WorkoutEngineState` (`workout_engine.dart:93-135`), `WorkoutSegment`, `WorkoutResult` — uses plain `??`, so `heartRate`, `finishReason`, and `targetHrZone` can never be nulled back out. Check which pattern a model uses before relying on a clear.
+- **`copyWith` cannot clear a nullable field on most models.** `BleState` (`apps/mobile/lib/features/ble/ble_provider.dart:139-169`) and `WorkoutSessionState` (`apps/mobile/lib/features/workout/workout_provider.dart:148-215`) use an `Object _sentinel` to distinguish "not passed" from "explicitly null". Every other model — `PM5Data` (`apps/mobile/lib/models/pm5_data.dart:50-76`), `WorkoutEngineState` (`workout_engine.dart:93-135`), `WorkoutSegment`, `WorkoutResult` — uses plain `??`, so `heartRate`, `finishReason`, and `targetPowerZone` can never be nulled back out. Check which pattern a model uses before relying on a clear.
 - **The engine runs on `package:clock`; the rest of the app runs on `DateTime.now()`.** Only `workout_engine.dart` is testable under `fake_async`. Its timed segments use wall-clock timers rather than PM5 elapsed time on purpose — the PM5 hardware timer keeps counting while the app is paused (`workout_engine.dart:889-892`).
 - **`WorkoutSessionNotifier.build()` must use `ref.read`, never `ref.watch`,** for its service singletons (`workout_provider.dart:266-268`). Watching re-runs `build()` after `_cleanup()` has closed `_pm5Controller`, so fresh subscriptions push into a closed `StreamController`.
 
