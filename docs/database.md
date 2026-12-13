@@ -46,7 +46,8 @@ OAuth tokens live in `integration_tokens` (service-role only), not on profiles.
 | avg_split | int | **tenths/500m** |
 | avg_stroke_rate, avg_heart_rate, avg_watts, calories | int | |
 | splits | JSONB | Per-segment data array |
-| synced_to_c2 | bool | |
+| synced_to_c2 | bool | true only after C2 returned 201 with the created result (since 025) |
+| c2_result_id | bigint | C2 Logbook result id; null for results synced before 025 |
 | synced_to_strava | bool | |
 
 ### ftp_history
