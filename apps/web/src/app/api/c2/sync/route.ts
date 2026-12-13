@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import truncate from 'lodash.truncate';
+import * as Sentry from '@sentry/nextjs';
 import { getAuthenticatedUserId } from '@/lib/supabase/server';
 import { createClient } from '@supabase/supabase-js';
 import {
@@ -182,18 +183,33 @@ export async function POST(request: NextRequest) {
   if (device_os) c2Payload.device_os = device_os;
   if (device_os_version) c2Payload.device_os_version = device_os_version;
 
-  // Post result to C2 Logbook
-  const c2Response = await fetch(
-    `${process.env.C2_BASE_URL}/api/users/${profile.c2_user_id}/results`,
-    {
+  // Post result to C2 Logbook. redirect: 'manual' because fetch would
+  // follow a 301/302 by re-sending the POST as a GET, which returns 200
+  // without creating anything.
+  const postResult = (accessToken: string) =>
+    fetch(`${process.env.C2_BASE_URL}/api/users/${profile.c2_user_id}/results`, {
       method: 'POST',
+      redirect: 'manual',
       headers: {
-        Authorization: `Bearer ${tokens.access_token}`,
+        Authorization: `Bearer ${accessToken}`,
         'Content-Type': 'application/json',
+        Accept: 'application/vnd.c2logbook.v1+json',
       },
       body: JSON.stringify(c2Payload),
-    },
-  );
+    });
+
+  // Server-side record of every response that didn't save the result —
+  // without it there is no way to tell what C2 said after the fact.
+  const reportC2Failure = (message: string, status: number, body: string) => {
+    Sentry.captureMessage(message, {
+      level: 'error',
+      tags: { integration: 'c2' },
+      extra: { result_id, c2_user_id: profile.c2_user_id, status, body: body.slice(0, 2000) },
+    });
+  };
+
+  const c2Response = await postResult(tokens.access_token);
+  let savedResponse = c2Response;
 
   if (c2Response.status === 401 && tokens.refresh_token) {
     // Attempt to refresh the access token
@@ -247,25 +263,17 @@ export async function POST(request: NextRequest) {
     }
 
     // Retry with the new token
-    const retryResponse = await fetch(
-      `${process.env.C2_BASE_URL}/api/users/${profile.c2_user_id}/results`,
-      {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${newAccessToken}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(c2Payload),
-      },
-    );
+    const retryResponse = await postResult(newAccessToken);
 
     if (!retryResponse.ok) {
       const retryBody = await retryResponse.text().catch(() => '');
+      reportC2Failure('C2 result upload failed after token refresh', retryResponse.status, retryBody);
       return NextResponse.json(
         { error: `Failed to sync to C2 after token refresh: ${retryResponse.status}`, detail: retryBody },
         { status: retryResponse.status === 401 ? 401 : retryResponse.status === 429 ? 429 : 502 },
       );
     }
+    savedResponse = retryResponse;
   } else if (c2Response.status === 401) {
     return NextResponse.json(
       { error: 'C2 token expired — reconnect in Profile' },
@@ -278,8 +286,32 @@ export async function POST(request: NextRequest) {
     );
   } else if (!c2Response.ok) {
     const errorBody = await c2Response.text().catch(() => '');
+    // 409 is C2's duplicate check — the result is already in the logbook.
+    if (c2Response.status !== 409) {
+      reportC2Failure('C2 result upload failed', c2Response.status, errorBody);
+    }
     return NextResponse.json(
       { error: `Failed to sync to C2: ${c2Response.status}`, detail: errorBody },
+      { status: 502 },
+    );
+  }
+
+  // Only a 201 carrying the created result means it is in the logbook. Any
+  // other 2xx was being counted as synced without anything saved.
+  const savedBody = await savedResponse.text().catch(() => '');
+  let c2ResultId: number | null = null;
+  if (savedResponse.status === 201) {
+    try {
+      const id: unknown = JSON.parse(savedBody)?.data?.id;
+      if (typeof id === 'number') c2ResultId = id;
+    } catch {
+      // Not JSON — handled below
+    }
+  }
+  if (c2ResultId === null) {
+    reportC2Failure('C2 accepted result upload without creating a result', savedResponse.status, savedBody);
+    return NextResponse.json(
+      { error: `C2 did not confirm the result was saved: ${savedResponse.status}`, detail: savedBody },
       { status: 502 },
     );
   }
@@ -287,7 +319,7 @@ export async function POST(request: NextRequest) {
   // Mark as synced
   const { error: syncError } = await supabase
     .from('workout_results')
-    .update({ synced_to_c2: true })
+    .update({ synced_to_c2: true, c2_result_id: c2ResultId })
     .eq('id', result_id)
     .eq('user_id', userId);
 

@@ -103,6 +103,7 @@ export interface WorkoutResult {
 	splits: SplitData[] | null;
 	time_samples?: WorkoutTimeSample[] | null;
 	synced_to_c2: boolean;
+	c2_result_id?: number | null;
 	created_at: string;
 }
 
