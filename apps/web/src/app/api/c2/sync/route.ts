@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import truncate from 'lodash.truncate';
 import * as Sentry from '@sentry/nextjs';
+import { fetchWithRetry } from '@/lib/utils/fetch-retry';
 import { getAuthenticatedUserId } from '@/lib/supabase/server';
 import { createClient } from '@supabase/supabase-js';
 import {
@@ -185,9 +186,11 @@ export async function POST(request: NextRequest) {
 
   // Post result to C2 Logbook. redirect: 'manual' because fetch would
   // follow a 301/302 by re-sending the POST as a GET, which returns 200
-  // without creating anything.
+  // without creating anything. C2 intermittently answers with a 301 to the
+  // same URL, so transient responses are retried — safe because C2 rejects
+  // a repeated result with 409.
   const postResult = (accessToken: string) =>
-    fetch(`${process.env.C2_BASE_URL}/api/users/${profile.c2_user_id}/results`, {
+    fetchWithRetry(`${process.env.C2_BASE_URL}/api/users/${profile.c2_user_id}/results`, {
       method: 'POST',
       redirect: 'manual',
       headers: {
@@ -213,8 +216,9 @@ export async function POST(request: NextRequest) {
 
   if (c2Response.status === 401 && tokens.refresh_token) {
     // Attempt to refresh the access token
-    const refreshResponse = await fetch(`${process.env.C2_BASE_URL}/oauth/access_token`, {
+    const refreshResponse = await fetchWithRetry(`${process.env.C2_BASE_URL}/oauth/access_token`, {
       method: 'POST',
+      redirect: 'manual',
       headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
       body: new URLSearchParams({
         grant_type: 'refresh_token',
@@ -265,7 +269,7 @@ export async function POST(request: NextRequest) {
     // Retry with the new token
     const retryResponse = await postResult(newAccessToken);
 
-    if (!retryResponse.ok) {
+    if (!retryResponse.ok && retryResponse.status !== 409) {
       const retryBody = await retryResponse.text().catch(() => '');
       reportC2Failure('C2 result upload failed after token refresh', retryResponse.status, retryBody);
       return NextResponse.json(
@@ -284,12 +288,9 @@ export async function POST(request: NextRequest) {
       { error: 'C2 rate limit exceeded' },
       { status: 429 },
     );
-  } else if (!c2Response.ok) {
+  } else if (!c2Response.ok && c2Response.status !== 409) {
     const errorBody = await c2Response.text().catch(() => '');
-    // 409 is C2's duplicate check — the result is already in the logbook.
-    if (c2Response.status !== 409) {
-      reportC2Failure('C2 result upload failed', c2Response.status, errorBody);
-    }
+    reportC2Failure('C2 result upload failed', c2Response.status, errorBody);
     return NextResponse.json(
       { error: `Failed to sync to C2: ${c2Response.status}`, detail: errorBody },
       { status: 502 },
@@ -297,12 +298,14 @@ export async function POST(request: NextRequest) {
   }
 
   // Only a 201 carrying the created result means it is in the logbook. Any
-  // other 2xx was being counted as synced without anything saved.
+  // other 2xx was being counted as synced without anything saved. A 409 is
+  // C2's duplicate check: the result is already there, and C2 returns its id.
   const savedBody = await savedResponse.text().catch(() => '');
   let c2ResultId: number | null = null;
-  if (savedResponse.status === 201) {
+  if (savedResponse.status === 201 || savedResponse.status === 409) {
     try {
-      const id: unknown = JSON.parse(savedBody)?.data?.id;
+      const parsed = JSON.parse(savedBody);
+      const id: unknown = savedResponse.status === 201 ? parsed?.data?.id : parsed?.id;
       if (typeof id === 'number') c2ResultId = id;
     } catch {
       // Not JSON — handled below

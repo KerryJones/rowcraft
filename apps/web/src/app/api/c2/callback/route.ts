@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
 import { createClient } from '@supabase/supabase-js';
 import { createSupabaseServer } from '@/lib/supabase/server';
+import { fetchWithRetry } from '@/lib/utils/fetch-retry';
 
 export async function GET(request: NextRequest) {
   const { searchParams, origin } = request.nextUrl;
@@ -39,8 +40,9 @@ export async function GET(request: NextRequest) {
   }
 
   // Exchange code for tokens
-  const tokenResponse = await fetch(`${process.env.C2_BASE_URL}/oauth/access_token`, {
+  const tokenResponse = await fetchWithRetry(`${process.env.C2_BASE_URL}/oauth/access_token`, {
     method: 'POST',
+    redirect: 'manual',
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
     body: new URLSearchParams({
       grant_type: 'authorization_code',
@@ -59,7 +61,8 @@ export async function GET(request: NextRequest) {
   const { access_token, refresh_token } = tokenData;
 
   // Fetch C2 user info
-  const userResponse = await fetch(`${process.env.C2_BASE_URL}/api/users/me`, {
+  const userResponse = await fetchWithRetry(`${process.env.C2_BASE_URL}/api/users/me`, {
+    redirect: 'manual',
     headers: { Authorization: `Bearer ${access_token}` },
   });
 
